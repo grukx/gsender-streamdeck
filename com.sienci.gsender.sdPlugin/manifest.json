@@ -1,0 +1,390 @@
+{
+  "$schema": "https://schemas.elgato.com/streamdeck/plugins/manifest.json",
+  "Name": "gSender CNC Control",
+  "Version": "1.0.0",
+  "Author": "gSender Community",
+  "Description": "Control gSender CNC software from your Stream Deck. Includes job control, jogging, zeroing, overrides, macros, and more.",
+  "Icon": "imgs/plugin/icon",
+  "URL": "https://github.com/sienci-labs/gsender",
+  "UUID": "com.sienci.gsender",
+  "CodePath": "bin/plugin.js",
+  "Category": "gSender",
+  "CategoryIcon": "imgs/plugin/icon",
+  "SDKVersion": 2,
+  "Software": {
+    "MinimumVersion": "6.4"
+  },
+  "OS": [
+    { "Platform": "mac", "MinimumVersion": "10.15" },
+    { "Platform": "windows", "MinimumVersion": "10" }
+  ],
+  "Nodejs": {
+    "Version": "20",
+    "Debug": "enabled"
+  },
+  "Profiles": [
+    {
+      "Name": "profiles/GSender",
+      "DeviceType": 7,
+      "AutoInstall": true,
+      "DontAutoSwitchWhenInstalled": true
+    }
+  ],
+  "Actions": [
+    {
+      "UUID": "com.sienci.gsender.start-job",
+      "Name": "Start Job",
+      "Icon": "imgs/actions/job-start",
+      "Tooltip": "Start running the loaded G-code file",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/job-start-key", "TitleAlignment": "bottom", "Title": "START" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.pause-job",
+      "Name": "Pause Job",
+      "Icon": "imgs/actions/job-pause",
+      "Tooltip": "Pause the current job",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/job-pause-key", "TitleAlignment": "bottom", "Title": "PAUSE" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.resume-job",
+      "Name": "Resume Job",
+      "Icon": "imgs/actions/job-resume",
+      "Tooltip": "Resume a paused job",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/job-resume-key", "TitleAlignment": "bottom", "Title": "RESUME" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.stop-job",
+      "Name": "Stop Job",
+      "Icon": "imgs/actions/job-stop",
+      "Tooltip": "Stop the current job",
+      "PropertyInspectorPath": "ui/stop-job.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/job-stop-key", "TitleAlignment": "bottom", "Title": "STOP" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.home",
+      "Name": "Home Machine",
+      "Icon": "imgs/actions/home",
+      "Tooltip": "Initiate homing cycle",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/home-key", "TitleAlignment": "bottom", "Title": "HOME" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.unlock",
+      "Name": "Unlock",
+      "Icon": "imgs/actions/unlock",
+      "Tooltip": "Unlock the machine (clear alarm)",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/unlock-key", "TitleAlignment": "bottom", "Title": "UNLOCK" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.reset",
+      "Name": "Reset Controller",
+      "Icon": "imgs/actions/reset",
+      "Tooltip": "Soft reset the controller",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/reset-key", "TitleAlignment": "bottom", "Title": "RESET" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.feedhold",
+      "Name": "Feed Hold",
+      "Icon": "imgs/actions/feedhold",
+      "Tooltip": "Engage feed hold",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/feedhold-key", "TitleAlignment": "bottom", "Title": "HOLD" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.cycle-start",
+      "Name": "Cycle Start",
+      "Icon": "imgs/actions/cyclestart",
+      "Tooltip": "Resume from feed hold",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/cyclestart-key", "TitleAlignment": "bottom", "Title": "CYCLE" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.emergency-stop",
+      "Name": "Emergency Stop",
+      "Icon": "imgs/actions/estop",
+      "Tooltip": "Immediately stop all motion and spindle",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/estop-key", "TitleAlignment": "bottom", "Title": "E-STOP" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.jog",
+      "Name": "Jog",
+      "Icon": "imgs/actions/jog",
+      "Tooltip": "Jog an axis in a direction",
+      "PropertyInspectorPath": "ui/jog.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/jog-key", "TitleAlignment": "bottom", "Title": "JOG" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.jog-dial",
+      "Name": "Jog (Dial)",
+      "Icon": "imgs/actions/jog",
+      "Tooltip": "Jog an axis using the dial. Rotate to jog, push to cancel.",
+      "PropertyInspectorPath": "ui/jog-dial.html",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "$B1",
+        "TriggerDescription": {
+          "Rotate": "Jog axis",
+          "Push": "Cancel jog"
+        }
+      },
+      "States": [{ "Image": "imgs/actions/jog-key" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.live-z-adjust",
+      "Name": "Live Z Adjust (Dial)",
+      "Icon": "imgs/actions/zero-z",
+      "Tooltip": "Adjust Z offset in real-time during a running program. Rotate to adjust, push to reset to zero.",
+      "PropertyInspectorPath": "ui/live-z-adjust.html",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "$B1",
+        "TriggerDescription": {
+          "Rotate": "Adjust Z offset",
+          "Push": "Reset to zero"
+        }
+      },
+      "States": [{ "Image": "imgs/actions/zero-z-key" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.cancel-jog",
+      "Name": "Cancel Jog",
+      "Icon": "imgs/actions/cancel-jog",
+      "Tooltip": "Cancel current jog movement",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/cancel-jog-key", "TitleAlignment": "bottom", "Title": "CANCEL" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.cycle-jog-distance",
+      "Name": "Cycle Jog Distance",
+      "Icon": "imgs/actions/cycle-distance",
+      "Tooltip": "Cycle through preset jog distances",
+      "PropertyInspectorPath": "ui/cycle-jog-distance.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/cycle-distance-key", "TitleAlignment": "bottom", "Title": "DIST" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.zero-x",
+      "Name": "Zero X",
+      "Icon": "imgs/actions/zero-x",
+      "Tooltip": "Set current X position as zero",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/zero-x-key", "TitleAlignment": "bottom", "Title": "ZERO X" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.zero-y",
+      "Name": "Zero Y",
+      "Icon": "imgs/actions/zero-y",
+      "Tooltip": "Set current Y position as zero",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/zero-y-key", "TitleAlignment": "bottom", "Title": "ZERO Y" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.zero-z",
+      "Name": "Zero Z",
+      "Icon": "imgs/actions/zero-z",
+      "Tooltip": "Set current Z position as zero",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/zero-z-key", "TitleAlignment": "bottom", "Title": "ZERO Z" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.zero-all",
+      "Name": "Zero All",
+      "Icon": "imgs/actions/zero-all",
+      "Tooltip": "Set all axes to zero",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/zero-all-key", "TitleAlignment": "bottom", "Title": "ZERO ALL" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.goto-zero-x",
+      "Name": "Go To Zero X",
+      "Icon": "imgs/actions/goto-x",
+      "Tooltip": "Move to X zero position",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/goto-x-key", "TitleAlignment": "bottom", "Title": "GO X" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.goto-zero-y",
+      "Name": "Go To Zero Y",
+      "Icon": "imgs/actions/goto-y",
+      "Tooltip": "Move to Y zero position",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/goto-y-key", "TitleAlignment": "bottom", "Title": "GO Y" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.goto-zero-z",
+      "Name": "Go To Zero Z",
+      "Icon": "imgs/actions/goto-z",
+      "Tooltip": "Move to Z zero position",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/goto-z-key", "TitleAlignment": "bottom", "Title": "GO Z" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.goto-zero-all",
+      "Name": "Go To Zero All",
+      "Icon": "imgs/actions/goto-all",
+      "Tooltip": "Move to zero on all axes",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/goto-all-key", "TitleAlignment": "bottom", "Title": "GO ALL" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.goto-zero-xy-safe",
+      "Name": "Go To Zero XY (Safe)",
+      "Icon": "imgs/actions/goto-xy-safe",
+      "Tooltip": "Raise Z to safe position, then move X and Y to zero",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/goto-xy-safe-key", "TitleAlignment": "bottom", "Title": "SAFE XY" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.feed-override",
+      "Name": "Feed Override",
+      "Icon": "imgs/actions/feed-override",
+      "Tooltip": "Set feed rate override percentage",
+      "PropertyInspectorPath": "ui/override.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/feed-override-key", "TitleAlignment": "bottom", "Title": "FEED" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.spindle-override",
+      "Name": "Spindle Override",
+      "Icon": "imgs/actions/spindle-override",
+      "Tooltip": "Set spindle speed override percentage",
+      "PropertyInspectorPath": "ui/override.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/spindle-override-key", "TitleAlignment": "bottom", "Title": "SPINDLE" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.rapid-override",
+      "Name": "Rapid Override",
+      "Icon": "imgs/actions/rapid-override",
+      "Tooltip": "Set rapid movement override (100%, 50%, 25%)",
+      "PropertyInspectorPath": "ui/rapid-override.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/rapid-override-key", "TitleAlignment": "bottom", "Title": "RAPID" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.adjust-feed-override",
+      "Name": "Adjust Feed Override (Dial)",
+      "Icon": "imgs/actions/feed-override",
+      "Tooltip": "Adjust feed rate override with dial rotation",
+      "PropertyInspectorPath": "ui/adjust-override.html",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "$B1",
+        "TriggerDescription": {
+          "Rotate": "Adjust feed override",
+          "Push": "Reset to 100%"
+        }
+      },
+      "States": [{ "Image": "imgs/actions/feed-override-key" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.adjust-spindle-override",
+      "Name": "Adjust Spindle Override (Dial)",
+      "Icon": "imgs/actions/spindle-override",
+      "Tooltip": "Adjust spindle speed override with dial rotation",
+      "PropertyInspectorPath": "ui/adjust-override.html",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "$B1",
+        "TriggerDescription": {
+          "Rotate": "Adjust spindle override",
+          "Push": "Reset to 100%"
+        }
+      },
+      "States": [{ "Image": "imgs/actions/spindle-override-key" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.adjust-spindle-speed",
+      "Name": "Adjust Spindle Speed (Dial)",
+      "Icon": "imgs/actions/spindle-speed",
+      "Tooltip": "Adjust manual spindle speed with dial rotation",
+      "PropertyInspectorPath": "ui/spindle-speed.html",
+      "Controllers": ["Encoder"],
+      "Encoder": {
+        "layout": "$B1",
+        "TriggerDescription": {
+          "Rotate": "Adjust spindle RPM",
+          "Push": "Stop spindle"
+        }
+      },
+      "States": [{ "Image": "imgs/actions/spindle-speed-key" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.stop-spindle",
+      "Name": "Stop Spindle",
+      "Icon": "imgs/actions/spindle-stop",
+      "Tooltip": "Stop the spindle and reset speed to 0",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/spindle-stop-key", "TitleAlignment": "bottom", "Title": "STOP" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.run-macro",
+      "Name": "Run Macro",
+      "Icon": "imgs/actions/macro",
+      "Tooltip": "Run a gSender macro by name",
+      "PropertyInspectorPath": "ui/macro.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/macro-key", "TitleAlignment": "bottom", "Title": "MACRO" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.refresh-macros",
+      "Name": "Refresh Macros",
+      "Icon": "imgs/actions/refresh",
+      "Tooltip": "Reload the macro list from gSender",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/refresh-key", "TitleAlignment": "bottom", "Title": "REFRESH" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.send-gcode",
+      "Name": "Send G-code",
+      "Icon": "imgs/actions/gcode",
+      "Tooltip": "Send custom G-code command",
+      "PropertyInspectorPath": "ui/gcode.html",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/gcode-key", "TitleAlignment": "bottom", "Title": "G-CODE" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.reconnect",
+      "Name": "Reconnect",
+      "Icon": "imgs/actions/reconnect",
+      "Tooltip": "Reconnect to gSender",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/reconnect-key", "TitleAlignment": "bottom", "Title": "CONNECT" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.connection-status",
+      "Name": "Connection Status",
+      "Icon": "imgs/actions/status",
+      "Tooltip": "Display connection status",
+      "Controllers": ["Keypad"],
+      "States": [
+        { "Image": "imgs/states/disconnected", "TitleAlignment": "bottom", "Title": "OFFLINE" },
+        { "Image": "imgs/states/connected", "TitleAlignment": "bottom", "Title": "ONLINE" }
+      ]
+    },
+    {
+      "UUID": "com.sienci.gsender.machine-state",
+      "Name": "Machine State",
+      "Icon": "imgs/actions/status",
+      "Tooltip": "Display machine state (Idle, Run, Hold, Alarm)",
+      "Controllers": ["Keypad"],
+      "States": [{ "Image": "imgs/actions/status-key", "TitleAlignment": "bottom", "Title": "STATE" }]
+    },
+    {
+      "UUID": "com.sienci.gsender.position-display",
+      "Name": "Position Display",
+      "Icon": "imgs/actions/status",
+      "Tooltip": "Display current X/Y/Z work position",
+      "Controllers": ["Keypad"],
+      "States": [{ "TitleAlignment": "middle", "Title": "POS" }]
+    }
+  ]
+}

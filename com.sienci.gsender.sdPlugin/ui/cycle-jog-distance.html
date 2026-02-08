@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Cycle Jog Distance Settings</title>
+    <link rel="stylesheet" href="sdpi.css" />
+</head>
+<body>
+    <div class="sdpi-wrapper">
+        <div type="select" class="sdpi-item">
+            <div class="sdpi-item-label">Axis Group</div>
+            <select class="sdpi-item-value" id="axisGroup">
+                <option value="xy">X/Y</option>
+                <option value="z">Z</option>
+            </select>
+        </div>
+        <div type="text" class="sdpi-item">
+            <div class="sdpi-item-label">Distances</div>
+            <input class="sdpi-item-value" type="text" id="distances" placeholder="0.1, 1, 10, 50" />
+        </div>
+        <div class="sdpi-info-label">
+            Enter distances in mm, separated by commas
+        </div>
+    </div>
+    <script src="sdpi.js"></script>
+    <script>
+        $SD.onConnected(({ actionInfo }) => {
+            const settings = actionInfo.payload.settings;
+            document.getElementById('axisGroup').value = settings.axisGroup || 'xy';
+            document.getElementById('distances').value = settings.distances || '0.1, 1, 10, 50';
+        });
+
+        document.getElementById('axisGroup').addEventListener('change', (e) => {
+            $SD.setSettings({ axisGroup: e.target.value });
+        });
+
+        document.getElementById('distances').addEventListener('change', (e) => {
+            $SD.setSettings({ distances: e.target.value });
+        });
+    </script>
+</body>
+</html>

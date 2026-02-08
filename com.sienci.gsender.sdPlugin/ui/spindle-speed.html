@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Spindle Speed Settings</title>
+    <link rel="stylesheet" href="sdpi.css" />
+</head>
+<body>
+    <div class="sdpi-wrapper">
+        <div type="text" class="sdpi-item">
+            <div class="sdpi-item-label">Step Size (RPM)</div>
+            <input class="sdpi-item-value" type="number" id="stepSize" min="100" max="10000" value="2000" />
+        </div>
+        <div type="text" class="sdpi-item">
+            <div class="sdpi-item-label">Max Speed (RPM)</div>
+            <input class="sdpi-item-value" type="number" id="maxSpeed" min="1000" max="50000" value="24000" />
+        </div>
+        <div class="sdpi-info-label">
+            Dial rotation adjusts speed. Press dial to stop spindle.
+        </div>
+    </div>
+    <script src="sdpi.js"></script>
+    <script>
+        $SD.onConnected(({ actionInfo }) => {
+            const settings = actionInfo.payload.settings;
+            document.getElementById('stepSize').value = settings.stepSize || 2000;
+            document.getElementById('maxSpeed').value = settings.maxSpeed || 24000;
+        });
+
+        document.getElementById('stepSize').addEventListener('change', (e) => {
+            $SD.setSettings({ stepSize: parseInt(e.target.value) });
+        });
+
+        document.getElementById('maxSpeed').addEventListener('change', (e) => {
+            $SD.setSettings({ maxSpeed: parseInt(e.target.value) });
+        });
+    </script>
+</body>
+</html>

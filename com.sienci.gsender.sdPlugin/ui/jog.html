@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Jog Settings</title>
+    <link rel="stylesheet" href="sdpi.css" />
+</head>
+<body>
+    <div class="sdpi-wrapper">
+        <div type="select" class="sdpi-item">
+            <div class="sdpi-item-label">Axis</div>
+            <select class="sdpi-item-value" id="axis">
+                <option value="X">X</option>
+                <option value="Y">Y</option>
+                <option value="Z">Z</option>
+            </select>
+        </div>
+        <div type="select" class="sdpi-item">
+            <div class="sdpi-item-label">Direction</div>
+            <select class="sdpi-item-value" id="direction">
+                <option value="plus">Plus (+)</option>
+                <option value="minus">Minus (-)</option>
+            </select>
+        </div>
+        <div type="checkbox" class="sdpi-item">
+            <div class="sdpi-item-label">Skip if Jogging</div>
+            <div class="sdpi-item-value">
+                <input type="checkbox" id="skipIfJogging" checked />
+                <label for="skipIfJogging"><span></span></label>
+            </div>
+        </div>
+        <div class="sdpi-info-label">
+            Skip if already jogging prevents queue buildup with rapid button presses
+        </div>
+    </div>
+    <script src="sdpi.js"></script>
+    <script>
+        $SD.onConnected(({ actionInfo }) => {
+            const settings = actionInfo.payload.settings;
+            document.getElementById('axis').value = settings.axis || 'X';
+            document.getElementById('direction').value = settings.direction || 'plus';
+            document.getElementById('skipIfJogging').checked = settings.skipIfJogging !== false;
+        });
+
+        document.getElementById('axis').addEventListener('change', (e) => {
+            $SD.setSettings({ axis: e.target.value });
+        });
+
+        document.getElementById('direction').addEventListener('change', (e) => {
+            $SD.setSettings({ direction: e.target.value });
+        });
+
+        document.getElementById('skipIfJogging').addEventListener('change', (e) => {
+            $SD.setSettings({ skipIfJogging: e.target.checked });
+        });
+    </script>
+</body>
+</html>

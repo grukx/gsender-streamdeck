@@ -1,0 +1,6 @@
+node_modules/
+com.sienci.gsender.sdPlugin/bin/
+com.sienci.gsender.sdPlugin/logs/
+*.log
+.DS_Store
+.claude/

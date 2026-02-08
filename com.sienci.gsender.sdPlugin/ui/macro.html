@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Macro Settings</title>
+    <link rel="stylesheet" href="sdpi.css" />
+</head>
+<body>
+    <div class="sdpi-wrapper">
+        <div type="text" class="sdpi-item">
+            <div class="sdpi-item-label">Macro Name</div>
+            <input class="sdpi-item-value" type="text" id="macroName" placeholder="Enter macro name" />
+        </div>
+        <div class="sdpi-info-label">
+            Enter the exact name of the macro as defined in gSender (case-sensitive)
+        </div>
+    </div>
+    <script src="sdpi.js"></script>
+    <script>
+        $SD.onConnected(({ actionInfo }) => {
+            const settings = actionInfo.payload.settings;
+            document.getElementById('macroName').value = settings.macroName || '';
+        });
+
+        document.getElementById('macroName').addEventListener('change', (e) => {
+            $SD.setSettings({ macroName: e.target.value });
+        });
+    </script>
+</body>
+</html>

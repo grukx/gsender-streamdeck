@@ -1,0 +1,46 @@
+{
+  "name": "com.sienci.gsender",
+  "version": "1.0.0",
+  "description": "Stream Deck plugin for Sienci gSender CNC control",
+  "type": "module",
+  "main": "com.sienci.gsender.sdPlugin/bin/plugin.js",
+  "scripts": {
+    "build": "rollup -c",
+    "watch": "rollup -c -w",
+    "link": "streamdeck link com.sienci.gsender.sdPlugin",
+    "restart": "powershell -Command \"Stop-Process -Name StreamDeck -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; Start-Process 'C:\\Program Files\\Elgato\\StreamDeck\\StreamDeck.exe'\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/grukx/gsender-streamdeck.git"
+  },
+  "keywords": [
+    "streamdeck",
+    "elgato",
+    "gsender",
+    "sienci",
+    "cnc",
+    "grbl"
+  ],
+  "author": "",
+  "license": "MIT",
+  "homepage": "https://github.com/grukx/gsender-streamdeck#readme",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@elgato/streamdeck": "^1.1.0",
+    "socket.io-client": "^4.7.2"
+  },
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^25.0.7",
+    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^15.2.3",
+    "@rollup/plugin-typescript": "^11.1.6",
+    "@types/node": "^20.11.0",
+    "rollup": "^4.9.6",
+    "sharp": "^0.34.5",
+    "tslib": "^2.6.2",
+    "typescript": "^5.3.3"
+  }
+}

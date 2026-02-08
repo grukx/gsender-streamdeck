@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Adjust Override Settings</title>
+    <link rel="stylesheet" href="sdpi.css" />
+</head>
+<body>
+    <div class="sdpi-wrapper">
+        <div type="range" class="sdpi-item">
+            <div class="sdpi-item-label">Step Size</div>
+            <div class="sdpi-item-value">
+                <input type="range" id="stepSize" min="1" max="25" value="10" />
+                <span id="stepDisplay">10%</span>
+            </div>
+        </div>
+        <div class="sdpi-info-label">
+            Amount to adjust per dial tick. Press dial to reset to 100%.
+        </div>
+    </div>
+    <script src="sdpi.js"></script>
+    <script>
+        const stepInput = document.getElementById('stepSize');
+        const stepDisplay = document.getElementById('stepDisplay');
+
+        $SD.onConnected(({ actionInfo }) => {
+            const settings = actionInfo.payload.settings;
+            stepInput.value = settings.stepSize || 10;
+            stepDisplay.textContent = (settings.stepSize || 10) + '%';
+        });
+
+        stepInput.addEventListener('input', (e) => {
+            stepDisplay.textContent = e.target.value + '%';
+        });
+
+        stepInput.addEventListener('change', (e) => {
+            $SD.setSettings({ stepSize: parseInt(e.target.value) });
+        });
+    </script>
+</body>
+</html>

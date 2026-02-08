@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <title>Override Settings</title>
+    <link rel="stylesheet" href="sdpi.css" />
+</head>
+<body>
+    <div class="sdpi-wrapper">
+        <div type="range" class="sdpi-item">
+            <div class="sdpi-item-label">Override %</div>
+            <div class="sdpi-item-value">
+                <input type="range" id="value" min="10" max="200" value="100" />
+                <span id="valueDisplay">100%</span>
+            </div>
+        </div>
+    </div>
+    <script src="sdpi.js"></script>
+    <script>
+        const valueInput = document.getElementById('value');
+        const valueDisplay = document.getElementById('valueDisplay');
+
+        $SD.onConnected(({ actionInfo }) => {
+            const settings = actionInfo.payload.settings;
+            valueInput.value = settings.value || 100;
+            valueDisplay.textContent = (settings.value || 100) + '%';
+        });
+
+        valueInput.addEventListener('input', (e) => {
+            valueDisplay.textContent = e.target.value + '%';
+        });
+
+        valueInput.addEventListener('change', (e) => {
+            $SD.setSettings({ value: parseInt(e.target.value) });
+        });
+    </script>
+</body>
+</html>
