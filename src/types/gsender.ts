@@ -10,6 +10,8 @@ export interface MachineState {
     wpos: { x: number; y: number; z: number };
     feedrate: number;
     spindle: number;
+    /** Feed, rapid and spindle override percentages */
+    ov?: number[];
   };
 }
 

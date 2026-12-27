@@ -15,8 +15,10 @@ export class SpindleOverrideAction extends SingletonAction<OverrideSettings> {
       return;
     }
     const value = ev.payload.settings.value ?? 100;
-    gsenderManager.spindleOverride = value;
-    gsenderManager.getClient()?.setSpindleOverride(value);
+    if (!gsenderManager.spindleOverride.set(value)) {
+      await ev.action.showAlert();
+      return;
+    }
     await ev.action.setTitle(`SPNDL\n${value}%`);
   }
 }

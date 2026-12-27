@@ -23,8 +23,7 @@ export class AdjustFeedOverrideAction extends SingletonAction<AdjustOverrideSett
     const stepSize = ev.payload.settings.stepSize ?? 10;
     const delta = ev.payload.ticks * stepSize;
 
-    gsenderManager.feedOverride = Math.max(10, Math.min(200, gsenderManager.feedOverride + delta));
-    gsenderManager.getClient()?.setFeedOverride(gsenderManager.feedOverride);
+    gsenderManager.feedOverride.adjust(delta);
 
     await this.updateFeedback(ev);
   }
@@ -35,8 +34,7 @@ export class AdjustFeedOverrideAction extends SingletonAction<AdjustOverrideSett
     }
 
     // Reset to 100%
-    gsenderManager.feedOverride = 100;
-    gsenderManager.getClient()?.setFeedOverride(100);
+    gsenderManager.feedOverride.set(100);
 
     await this.updateFeedback(ev);
   }
@@ -48,12 +46,13 @@ export class AdjustFeedOverrideAction extends SingletonAction<AdjustOverrideSett
       | DialDownEvent<AdjustOverrideSettings>
   ): Promise<void> {
     if (!ev.action.isDial()) return;
+    const percent = gsenderManager.feedOverride.value;
     await ev.action.setFeedback({
-      value: `${gsenderManager.feedOverride}%`,
+      value: `${percent ?? "--"}%`,
       indicator: {
-        value: gsenderManager.feedOverride / 200,
+        value: (percent ?? 0) / 2, // map 0..200% to the bar's 0..100
       },
     });
-    await ev.action.setTitle(`FEED\n${gsenderManager.feedOverride}%`);
+    await ev.action.setTitle(`FEED\n${percent ?? "--"}%`);
   }
 }

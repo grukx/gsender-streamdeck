@@ -23,11 +23,7 @@ export class AdjustSpindleOverrideAction extends SingletonAction<AdjustOverrideS
     const stepSize = ev.payload.settings.stepSize ?? 10;
     const delta = ev.payload.ticks * stepSize;
 
-    gsenderManager.spindleOverride = Math.max(
-      10,
-      Math.min(200, gsenderManager.spindleOverride + delta)
-    );
-    gsenderManager.getClient()?.setSpindleOverride(gsenderManager.spindleOverride);
+    gsenderManager.spindleOverride.adjust(delta);
 
     await this.updateFeedback(ev);
   }
@@ -38,8 +34,7 @@ export class AdjustSpindleOverrideAction extends SingletonAction<AdjustOverrideS
     }
 
     // Reset to 100%
-    gsenderManager.spindleOverride = 100;
-    gsenderManager.getClient()?.setSpindleOverride(100);
+    gsenderManager.spindleOverride.set(100);
 
     await this.updateFeedback(ev);
   }
@@ -51,12 +46,13 @@ export class AdjustSpindleOverrideAction extends SingletonAction<AdjustOverrideS
       | DialDownEvent<AdjustOverrideSettings>
   ): Promise<void> {
     if (!ev.action.isDial()) return;
+    const percent = gsenderManager.spindleOverride.value;
     await ev.action.setFeedback({
-      value: `${gsenderManager.spindleOverride}%`,
+      value: `${percent ?? "--"}%`,
       indicator: {
-        value: gsenderManager.spindleOverride / 200,
+        value: (percent ?? 0) / 2, // map 0..200% to the bar's 0..100
       },
     });
-    await ev.action.setTitle(`SPNDL\n${gsenderManager.spindleOverride}%`);
+    await ev.action.setTitle(`SPNDL\n${percent ?? "--"}%`);
   }
 }

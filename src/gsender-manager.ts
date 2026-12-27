@@ -1,5 +1,6 @@
 import streamDeck from "@elgato/streamdeck";
 import { GSenderClient } from "./gsender-client.js";
+import { OverrideControl } from "./override-control.js";
 import type { GlobalSettings } from "./types/index.js";
 
 /**
@@ -20,8 +21,14 @@ class GSenderManager {
   private joinRetryInterval: NodeJS.Timeout | null = null;
 
   // Plugin state
-  public feedOverride: number = 100;
-  public spindleOverride: number = 100;
+  public readonly feedOverride = new OverrideControl(
+    (percent) => this.client?.setFeedOverride(percent),
+    () => this.notifyObservers()
+  );
+  public readonly spindleOverride = new OverrideControl(
+    (percent) => this.client?.setSpindleOverride(percent),
+    () => this.notifyObservers()
+  );
   public manualSpindleSpeed: number = 0;
   public jogXYDistance: number = 10;
   public jogZDistance: number = 1;
@@ -84,6 +91,7 @@ class GSenderManager {
       this.client.disconnect();
       this.stopStatusPoll();
       this.stopJoinRetry();
+      this.resetOverrides();
     }
 
     this.client = new GSenderClient(this.settings.host, this.settings.port);
@@ -112,6 +120,7 @@ class GSenderManager {
       streamDeck.logger.warn("Disconnected from gSender");
       this.stopStatusPoll();
       this.stopJoinRetry();
+      this.resetOverrides();
       this.notifyObservers();
     });
 
@@ -127,10 +136,14 @@ class GSenderManager {
 
     this.client.on("portClosed", () => {
       this.stopStatusPoll();
+      this.resetOverrides();
       this.notifyObservers();
     });
 
     this.client.on("stateChanged", () => {
+      const [feed, , spindle] = this.client?.overrides ?? [];
+      if (feed !== undefined) this.feedOverride.report(feed);
+      if (spindle !== undefined) this.spindleOverride.report(spindle);
       this.notifyObservers();
     });
 
@@ -139,6 +152,11 @@ class GSenderManager {
     });
 
     this.client.connect();
+  }
+
+  private resetOverrides(): void {
+    this.feedOverride.reset();
+    this.spindleOverride.reset();
   }
 
   private startJoinRetry(): void {

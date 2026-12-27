@@ -15,8 +15,10 @@ export class FeedOverrideAction extends SingletonAction<OverrideSettings> {
       return;
     }
     const value = ev.payload.settings.value ?? 100;
-    gsenderManager.feedOverride = value;
-    gsenderManager.getClient()?.setFeedOverride(value);
+    if (!gsenderManager.feedOverride.set(value)) {
+      await ev.action.showAlert();
+      return;
+    }
     await ev.action.setTitle(`FEED\n${value}%`);
   }
 }

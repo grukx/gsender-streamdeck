@@ -24,6 +24,7 @@ export class GSenderClient extends EventEmitter {
   public machinePosition: Position = { x: 0, y: 0, z: 0 };
   public feedrate: number = 0;
   public spindleSpeed: number = 0;
+  public overrides: number[] = [];
   public fileName: string = "";
   public fileProgress: number = 0;
   public elapsedTime: number = 0;
@@ -234,6 +235,7 @@ export class GSenderClient extends EventEmitter {
       }
       this.feedrate = state.status.feedrate || 0;
       this.spindleSpeed = state.status.spindle || 0;
+      this.overrides = state.status.ov ?? [];
     }
     this.emit("stateChanged", state);
   }

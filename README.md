@@ -206,7 +206,7 @@ Adjust the Z offset in real-time while a program is running. Uses `G43.1` (dynam
 > **Note:** Requires grblHAL. Standard GRBL may not support G43.1.
 
 ### Adjust Feed Override (Dial)
-Adjust the feed rate override using the dial. Push to reset to 100%. Range: 10% - 200%.
+Adjust the feed rate override using the dial, starting from the machine's current value. Push to reset to 100%. Range: 10% - 200%. Shows `--%` when no machine is connected.
 
 | | |
 |---|---|
@@ -216,7 +216,7 @@ Adjust the feed rate override using the dial. Push to reset to 100%. Range: 10% 
 | **Push** | Reset to 100% |
 
 ### Adjust Spindle Override (Dial)
-Adjust the spindle speed override using the dial. Push to reset to 100%. Range: 10% - 200%.
+Adjust the spindle speed override using the dial, starting from the machine's current value. Push to reset to 100%. Range: 10% - 200%. Shows `--%` when no machine is connected.
 
 | | |
 |---|---|
