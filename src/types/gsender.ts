@@ -5,6 +5,7 @@
 export interface MachineState {
   status: {
     activeState: string;
+    subState?: number;
     mpos: { x: number; y: number; z: number };
     wpos: { x: number; y: number; z: number };
     feedrate: number;
@@ -39,12 +40,6 @@ export interface Macro {
   content: string;
   description: string;
   mtime: number;
-}
-
-export interface SerialPort {
-  port: string;
-  manufacturer: string;
-  inuse: boolean;
 }
 
 export interface PortOpenOptions {

@@ -5,7 +5,6 @@ import type {
   SenderStatus,
   ControllerSettings,
   Macro,
-  SerialPort,
   PortOpenOptions,
   Position,
 } from "./types/index.js";
@@ -19,6 +18,8 @@ export class GSenderClient extends EventEmitter {
 
   // State tracking
   public machineState: string = "Unknown";
+  private machineSubState: number = 0;
+  private stopTimer: NodeJS.Timeout | null = null;
   public workPosition: Position = { x: 0, y: 0, z: 0 };
   public machinePosition: Position = { x: 0, y: 0, z: 0 };
   public feedrate: number = 0;
@@ -30,6 +31,9 @@ export class GSenderClient extends EventEmitter {
   public senderHold: boolean = false;
   public controllerVersion: string = "";
   public macros: Macro[] = [];
+  private firmwareSettings: Record<string, unknown> = {};
+  // Stays undefined on gSender versions that don't report it
+  private hasHomed: boolean | undefined;
 
   constructor(host: string, port: number) {
     super();
@@ -49,7 +53,6 @@ export class GSenderClient extends EventEmitter {
       path: "/socket.io",
       transports: ["polling", "websocket"],
       reconnection: true,
-      reconnectionAttempts: 5,
       reconnectionDelay: 1000,
       reconnectionDelayMax: 5000,
       timeout: 20000,
@@ -75,13 +78,11 @@ export class GSenderClient extends EventEmitter {
       this.connected = true;
       this.emit("log", "info", "Connected to gSender");
       this.emit("connected");
-
-      // Request list of serial ports
-      this.socket?.emit("list", null);
     });
 
     this.socket.on("disconnect", (reason) => {
       this.connected = false;
+      this.serialPort = null;
       this.emit("log", "warn", `Disconnected from gSender: ${reason}`);
       this.emit("disconnected");
     });
@@ -100,18 +101,6 @@ export class GSenderClient extends EventEmitter {
     });
 
     // Serial port events
-    this.socket.on(
-      "serialport:list",
-      (
-        controllerPorts: SerialPort[],
-        otherPorts: SerialPort[],
-        networkPorts: unknown[]
-      ) => {
-        this.emit("log", "debug", `Controller ports: ${JSON.stringify(controllerPorts)}`);
-        this.emit("ports", controllerPorts);
-      }
-    );
-
     this.socket.on("serialport:open", (options: PortOpenOptions) => {
       this.serialPort = options.port;
       this.emit(
@@ -124,8 +113,22 @@ export class GSenderClient extends EventEmitter {
 
     this.socket.on("serialport:close", (options: { port: string }) => {
       this.serialPort = null;
+      this.machineState = "Unknown";
+      this.firmwareSettings = {};
+      this.hasHomed = undefined;
       this.emit("log", "info", `Serial port closed: ${options.port}`);
       this.emit("portClosed", options);
+    });
+
+    // Broadcast to every client, so this also catches ports opened later from the gSender UI
+    this.socket.on("serialport:change", (options: { port: string; inuse: boolean }) => {
+      if (options.inuse) {
+        this.socket?.emit("addclient", options.port);
+      }
+    });
+
+    this.socket.on("homing:has-homed", (hasHomed: boolean) => {
+      this.hasHomed = hasHomed;
     });
 
     this.socket.on("serialport:error", (options: { port: string; err: string }) => {
@@ -148,6 +151,7 @@ export class GSenderClient extends EventEmitter {
         if (settings?.version) {
           this.controllerVersion = settings.version;
         }
+        this.firmwareSettings = settings?.settings ?? {};
         this.emit("settingsChanged", settings);
       }
     );
@@ -213,6 +217,7 @@ export class GSenderClient extends EventEmitter {
   private updateMachineState(state: MachineState): void {
     if (state?.status) {
       this.machineState = state.status.activeState || "Unknown";
+      this.machineSubState = state.status.subState ?? 0;
       if (state.status.wpos) {
         this.workPosition = {
           x: parseFloat(state.status.wpos.x as unknown as string) || 0,
@@ -234,6 +239,7 @@ export class GSenderClient extends EventEmitter {
   }
 
   disconnect(): void {
+    this.clearStopTimer();
     if (this.socket) {
       this.socket.disconnect();
       this.socket = null;
@@ -249,26 +255,37 @@ export class GSenderClient extends EventEmitter {
     return this.serialPort;
   }
 
-  setSerialPort(port: string): void {
+  /**
+   * Join the port gSender already has open. Never opens one itself: guessing
+   * could connect gSender to the wrong device.
+   */
+  async joinOpenPort(): Promise<boolean> {
+    try {
+      // gSender's serialport:list never marks network connections as in use; this does list them
+      const response = await fetch(this.getApiUrl("/api/controllers"));
+      if (!response.ok) throw new Error(`HTTP ${response.status}`);
+      const controllers = (await response.json()) as { port?: string }[];
+      const port = controllers.find((c) => c.port)?.port;
+      if (!port || !this.connected) return false;
+      this.joinPort(port);
+      return true;
+    } catch (error) {
+      this.emit("log", "error", `Failed to look up gSender's open port: ${error}`);
+      return false;
+    }
+  }
+
+  private joinPort(port: string): void {
     this.serialPort = port;
-    this.emit("log", "info", `Serial port set to ${port} (piggybacking)`);
+    // Without this, gSender accepts our commands but never sends us machine state
+    this.socket?.emit("addclient", port);
+    this.emit("log", "info", `Joined open serial port ${port}`);
   }
 
   // Command methods
-  openPort(port: string, baudrate: number = 115200, firmware: string = "grblHAL"): void {
-    if (!this.socket) return;
-    this.emit("log", "info", `Opening port ${port} at ${baudrate} baud with ${firmware}`);
-    this.socket.emit("open", port, { baudrate, network: false, defaultFirmware: firmware });
-  }
-
   closePort(port: string): void {
     if (!this.socket) return;
     this.socket.emit("close", port);
-  }
-
-  listPorts(): void {
-    if (!this.socket) return;
-    this.socket.emit("list");
   }
 
   sendCommand(cmd: string, ...args: unknown[]): void {
@@ -297,6 +314,39 @@ export class GSenderClient extends EventEmitter {
 
   stopJob(force: boolean = false): void {
     this.sendCommand("gcode:stop", { force });
+  }
+
+  /**
+   * Abort whatever is running: hold, wait for motion to end, then reset.
+   * Resetting while still moving would lose machine position.
+   */
+  stopAndReset(): void {
+    if (this.stopTimer) return;
+    this.feedhold();
+    const startedAt = Date.now();
+    this.stopTimer = setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const stopped =
+        this.machineState === "Idle" ||
+        this.machineState === "Alarm" ||
+        (this.machineState === "Hold" && this.machineSubState === 0);
+      // The minimum wait lets a status newer than the feed hold arrive
+      if ((elapsed >= 300 && stopped) || elapsed >= 2000) {
+        this.clearStopTimer();
+        // gcode:stop alone leaves queued macro lines behind; reset clears them
+        this.reset();
+        this.stopJob(true);
+        return;
+      }
+      this.requestStatus();
+    }, 100);
+  }
+
+  private clearStopTimer(): void {
+    if (this.stopTimer) {
+      clearInterval(this.stopTimer);
+      this.stopTimer = null;
+    }
   }
 
   home(): void {
@@ -337,7 +387,7 @@ export class GSenderClient extends EventEmitter {
 
   // Jogging
   jog(axis: string, distance: number, feedrate: number): void {
-    const gcode = `$J=G91 ${axis}${distance} F${feedrate}`;
+    const gcode = `$J=G21 G91 ${axis}${distance} F${feedrate}`;
     this.sendGcode(gcode);
   }
 
@@ -349,22 +399,37 @@ export class GSenderClient extends EventEmitter {
     return this.machineState === "Jog";
   }
 
-  // Zero commands
+  // P0 is the active work coordinate system
   zeroAxis(axis: string): void {
-    this.sendGcode(`G10 L20 P1 ${axis}0`);
+    this.sendGcode(`G10 L20 P0 ${axis}0`);
   }
 
   zeroAll(): void {
-    this.sendGcode("G10 L20 P1 X0 Y0 Z0");
+    this.sendGcode("G10 L20 P0 X0 Y0 Z0");
   }
 
-  // Go to zero
-  goToZero(axis?: string): void {
-    if (axis) {
-      this.sendGcode(`G0 ${axis}0`);
-    } else {
-      this.sendGcode("G0 X0 Y0 Z0");
+  goToZero(axis: string): void {
+    this.sendGcode(`G90 G0 ${axis}0`);
+  }
+
+  /**
+   * Raise Z to just below machine top, move to XY work zero, then optionally lower to Z work zero.
+   * @returns false if the move was refused because Z can't be raised safely
+   */
+  goToZeroSafe({ includeZ }: { includeZ: boolean }): boolean {
+    const homingEnabled = Number(this.firmwareSettings.$22 ?? 0) !== 0;
+    if (this.machineState !== "Idle" || !homingEnabled || this.hasHomed === false) {
+      this.emit(
+        "log",
+        "warn",
+        `Go to zero refused: state=${this.machineState}, homingEnabled=${homingEnabled}, hasHomed=${this.hasHomed}`
+      );
+      return false;
     }
+    const moves = ["G53 G0 Z-1", "G90 G0 X0 Y0"];
+    if (includeZ) moves.push("G90 G0 Z0");
+    this.sendCommand("gcode:safe", moves, "G21");
+    return true;
   }
 
   // HTTP API methods
@@ -393,22 +458,25 @@ export class GSenderClient extends EventEmitter {
     }
   }
 
-  async runMacro(macroId: string): Promise<void> {
-    const macro = this.macros.find((m) => m.id === macroId);
+  /**
+   * @returns false if no macro has this name or id, or no machine is connected
+   */
+  async runMacro(nameOrId: string): Promise<boolean> {
+    const find = (): Macro | undefined =>
+      this.macros.find((m) => m.name === nameOrId) ?? this.macros.find((m) => m.id === nameOrId);
+
+    let macro = find();
     if (!macro) {
-      this.emit("log", "error", `Macro not found: ${macroId}`);
-      return;
+      await this.fetchMacros();
+      macro = find();
+    }
+    if (!macro || !this.serialPort) {
+      this.emit("log", "error", macro ? "No machine connected" : `Macro not found: ${nameOrId}`);
+      return false;
     }
 
     this.emit("log", "info", `Running macro: ${macro.name}`);
-    this.sendCommand("macro:run", macroId, {});
-  }
-
-  getMacroById(id: string): Macro | undefined {
-    return this.macros.find((m) => m.id === id);
-  }
-
-  getMacroByName(name: string): Macro | undefined {
-    return this.macros.find((m) => m.name === name);
+    this.sendCommand("macro:run", macro.id, {});
+    return true;
   }
 }

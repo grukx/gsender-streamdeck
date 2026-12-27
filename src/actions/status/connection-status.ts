@@ -11,6 +11,6 @@ export class ConnectionStatusAction extends SingletonAction {
   private async updateButtonState(ev: WillAppearEvent): Promise<void> {
     const connected = gsenderManager.isConnected();
     await ev.action.setTitle(connected ? "ONLINE" : "OFFLINE");
-    await ev.action.setState(connected ? 1 : 0);
+    if (ev.action.isKey()) await ev.action.setState(connected ? 1 : 0);
   }
 }

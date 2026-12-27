@@ -356,6 +356,7 @@
       "Name": "Reconnect",
       "Icon": "imgs/actions/reconnect",
       "Tooltip": "Reconnect to gSender",
+      "PropertyInspectorPath": "ui/connection.html",
       "Controllers": ["Keypad"],
       "States": [{ "Image": "imgs/actions/reconnect-key", "TitleAlignment": "bottom", "Title": "CONNECT" }]
     },
@@ -364,6 +365,7 @@
       "Name": "Connection Status",
       "Icon": "imgs/actions/status",
       "Tooltip": "Display connection status",
+      "PropertyInspectorPath": "ui/connection.html",
       "Controllers": ["Keypad"],
       "States": [
         { "Image": "imgs/states/disconnected", "TitleAlignment": "bottom", "Title": "OFFLINE" },

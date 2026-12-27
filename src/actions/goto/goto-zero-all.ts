@@ -12,6 +12,8 @@ export class GoToZeroAllAction extends SingletonAction {
       await ev.action.showAlert();
       return;
     }
-    gsenderManager.getClient()?.goToZero();
+    if (!gsenderManager.getClient()?.goToZeroSafe({ includeZ: true })) {
+      await ev.action.showAlert();
+    }
   }
 }

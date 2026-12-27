@@ -1,6 +1,6 @@
 import streamDeck from "@elgato/streamdeck";
 import { GSenderClient } from "./gsender-client.js";
-import type { GlobalSettings, SerialPort } from "./types/index.js";
+import type { GlobalSettings } from "./types/index.js";
 
 /**
  * Singleton manager for gSender connection
@@ -17,6 +17,7 @@ class GSenderManager {
   };
   private observers: Set<() => void> = new Set();
   private statusPollInterval: NodeJS.Timeout | null = null;
+  private joinRetryInterval: NodeJS.Timeout | null = null;
 
   // Plugin state
   public feedOverride: number = 100;
@@ -52,7 +53,7 @@ class GSenderManager {
 
     // Listen for global settings changes
     streamDeck.settings.onDidReceiveGlobalSettings<GlobalSettings>((ev) => {
-      this.handleSettingsChanged(ev.payload.settings);
+      this.handleSettingsChanged(ev.settings);
     });
 
     this.connect();
@@ -60,7 +61,8 @@ class GSenderManager {
 
   private handleSettingsChanged(settings: GlobalSettings): void {
     const needsReconnect =
-      settings.host !== this.settings.host || settings.port !== this.settings.port;
+      (settings.host !== undefined && settings.host !== this.settings.host) ||
+      (settings.port !== undefined && settings.port !== this.settings.port);
 
     if (settings.host) this.settings.host = settings.host;
     if (settings.port) this.settings.port = settings.port;
@@ -81,6 +83,7 @@ class GSenderManager {
     if (this.client) {
       this.client.disconnect();
       this.stopStatusPoll();
+      this.stopJoinRetry();
     }
 
     this.client = new GSenderClient(this.settings.host, this.settings.port);
@@ -101,12 +104,14 @@ class GSenderManager {
     this.client.on("connected", () => {
       streamDeck.logger.info("Connected to gSender");
       this.client?.fetchMacros();
+      this.startJoinRetry();
       this.notifyObservers();
     });
 
     this.client.on("disconnected", () => {
       streamDeck.logger.warn("Disconnected from gSender");
       this.stopStatusPoll();
+      this.stopJoinRetry();
       this.notifyObservers();
     });
 
@@ -114,30 +119,15 @@ class GSenderManager {
       streamDeck.logger.error(`gSender error: ${error.message}`);
     });
 
-    this.client.on("ports", (ports: SerialPort[]) => {
-      streamDeck.logger.info(`Available ports: ${JSON.stringify(ports)}`);
-
-      // Check if any port is already in use (piggyback on existing connection)
-      const inUsePort = ports.find((p) => p.inuse);
-      if (inUsePort) {
-        streamDeck.logger.info(`Port ${inUsePort.port} already in use, piggybacking...`);
-        // Set the serial port on the client so commands work
-        this.client?.setSerialPort(inUsePort.port);
-        this.startStatusPoll();
-        this.client?.fetchMacros();
-        this.notifyObservers();
-      } else if (ports.length > 0) {
-        // Open the first available port
-        const port = ports[0];
-        streamDeck.logger.info(`Opening port ${port.port}...`);
-        this.client?.openPort(port.port, 115200, "grblHAL");
-      }
-    });
-
     this.client.on("portOpened", () => {
       streamDeck.logger.info("Serial port opened");
       this.startStatusPoll();
       this.client?.fetchMacros();
+    });
+
+    this.client.on("portClosed", () => {
+      this.stopStatusPoll();
+      this.notifyObservers();
     });
 
     this.client.on("stateChanged", () => {
@@ -149,6 +139,27 @@ class GSenderManager {
     });
 
     this.client.connect();
+  }
+
+  private startJoinRetry(): void {
+    this.stopJoinRetry();
+    const tryJoin = async (): Promise<void> => {
+      const client = this.client;
+      if (!client || client.getSerialPort()) return;
+      if ((await client.joinOpenPort()) && client === this.client) {
+        this.startStatusPoll();
+        this.notifyObservers();
+      }
+    };
+    void tryJoin();
+    this.joinRetryInterval = setInterval(tryJoin, 5000);
+  }
+
+  private stopJoinRetry(): void {
+    if (this.joinRetryInterval) {
+      clearInterval(this.joinRetryInterval);
+      this.joinRetryInterval = null;
+    }
   }
 
   private startStatusPoll(): void {

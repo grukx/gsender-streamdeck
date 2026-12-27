@@ -28,6 +28,10 @@ const $SD = {
       if (data.event === 'didReceiveSettings' && this._onDidReceiveSettingsCallback) {
         this._onDidReceiveSettingsCallback(data.payload.settings);
       }
+      if (data.event === 'didReceiveGlobalSettings') {
+        this.globalSettings = data.payload.settings;
+        this._onDidReceiveGlobalSettingsCallback?.(this.globalSettings);
+      }
     };
   },
 
@@ -50,6 +54,26 @@ const $SD = {
       event: 'setSettings',
       context: this.uuid,
       payload: mergedSettings
+    }));
+  },
+
+  onDidReceiveGlobalSettings(callback) {
+    this._onDidReceiveGlobalSettingsCallback = callback;
+  },
+
+  getGlobalSettings() {
+    this.connection?.send(JSON.stringify({
+      event: 'getGlobalSettings',
+      context: this.uuid
+    }));
+  },
+
+  setGlobalSettings(settings) {
+    this.globalSettings = { ...this.globalSettings, ...settings };
+    this.connection?.send(JSON.stringify({
+      event: 'setGlobalSettings',
+      context: this.uuid,
+      payload: this.globalSettings
     }));
   },
 

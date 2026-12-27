@@ -56,6 +56,7 @@ export class AdjustSpindleSpeedAction extends SingletonAction<SpindleSpeedSettin
       | DialRotateEvent<SpindleSpeedSettings>
       | DialDownEvent<SpindleSpeedSettings>
   ): Promise<void> {
+    if (!ev.action.isDial()) return;
     const maxSpeed = ev.payload.settings.maxSpeed ?? 24000;
     await ev.action.setFeedback({
       value: `${gsenderManager.manualSpindleSpeed}`,

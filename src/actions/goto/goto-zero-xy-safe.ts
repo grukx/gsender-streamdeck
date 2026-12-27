@@ -13,14 +13,8 @@ export class GoToZeroXYSafeAction extends SingletonAction {
       return;
     }
 
-    const client = gsenderManager.getClient();
-    if (!client) return;
-
-    // Raise Z to predefined safe position, then move X and Y to zero
-    client.sendGcode("G28 Z");
-    // Small delay to let Z move start, then queue XY move
-    setTimeout(() => {
-      client.sendGcode("G0 X0 Y0");
-    }, 100);
+    if (!gsenderManager.getClient()?.goToZeroSafe({ includeZ: false })) {
+      await ev.action.showAlert();
+    }
   }
 }

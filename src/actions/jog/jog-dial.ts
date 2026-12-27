@@ -51,6 +51,7 @@ export class JogDialAction extends SingletonAction<JogSettings> {
       | DialRotateEvent<JogSettings>
       | DialDownEvent<JogSettings>
   ): Promise<void> {
+    if (!ev.action.isDial()) return;
     const axis = ev.payload.settings.axis || "X";
     const isZ = axis === "Z";
     const distance = isZ ? gsenderManager.jogZDistance : gsenderManager.jogXYDistance;

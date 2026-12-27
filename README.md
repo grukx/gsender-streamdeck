@@ -22,9 +22,9 @@ npx streamdeck link com.sienci.gsender.sdPlugin
 
 Restart Stream Deck software after linking.
 
-### Bundled profiles
+### Bundled profile
 
-The plugin ships with pre-configured profiles for the Stream Deck +. On first install, both an **Idle** and **Running** profile are added to your profile list. You can switch between them manually or customize them to your liking.
+The plugin ships with one profile for the Stream Deck +, **GSender**, with a setup page and a running page. See [Profiles](#profiles).
 
 ---
 
@@ -103,7 +103,7 @@ Cycles through a list of preset jog distances. Each press advances to the next d
 | **Settings** | **Axis group** (XY or Z), **Distances** (comma-separated list, e.g. `0.1, 1, 10, 50`) |
 
 ### Zero X / Zero Y / Zero Z
-Sets the current position as zero for the respective axis. Uses `G10 L20 P1`.
+Sets the current position as zero for the respective axis in the active workspace (`G10 L20 P0`).
 
 | | |
 |---|---|
@@ -127,7 +127,7 @@ Rapid moves to the zero position on the respective axis (`G0`).
 | **Settings** | None |
 
 ### Go To Zero All
-Rapid moves to zero on all axes simultaneously.
+Raises Z to 1 mm below machine zero, rapid moves X and Y to work zero, then lowers Z to work zero. Has the same homing requirement as **Go To Zero XY (Safe)**.
 
 | | |
 |---|---|
@@ -135,14 +135,14 @@ Rapid moves to zero on all axes simultaneously.
 | **Settings** | None |
 
 ### Go To Zero XY (Safe)
-Safely moves to XY zero by first raising Z to a safe height (`G28 Z`), then rapid moving X and Y to zero. Prevents dragging the bit across the workpiece.
+Raises Z to 1 mm below machine zero (`G53 G0 Z-1`), then rapid moves X and Y to work zero.
 
 | | |
 |---|---|
 | **Type** | Keypad |
 | **Settings** | None |
 
-> **Important:** Requires G28 safe position to be set. Configure with `G28.1` in gSender first.
+> **Important:** Requires homing to be enabled (`$22`), with machine Z zero at the top of travel, and the machine to be homed. The button shows an alert and does not move unless the machine is idle and homed. gSender versions that don't report homed status can't be checked, so home first.
 
 ---
 
@@ -171,10 +171,8 @@ Toggles between pausing and resuming. When running, it engages feed hold and pau
 ### Stop Job
 Performs a full program abort sequence:
 1. Feed hold (stops motion immediately)
-2. M5 (stops spindle)
-3. M9 (turns off coolant)
-4. Force stops the gSender sender
-5. Resets the controller after 500ms (returns to Idle state)
+2. Waits until the machine reports it has stopped moving (2 seconds at most)
+3. Resets the controller, which stops the spindle and coolant and clears the job or macro
 
 | | |
 |---|---|
@@ -258,7 +256,7 @@ Set the rapid movement override. GRBL supports three levels: 100%, 50%, or 25%.
 These actions cover additional functionality for power users, custom workflows, and less commonly needed controls.
 
 ### Run Macro
-Runs a gSender macro by name. Macros are loaded automatically when the plugin connects.
+Runs a gSender macro by name. Macros are loaded automatically when the plugin connects. The button shows an alert if no macro has that name or no machine is connected.
 
 | | |
 |---|---|
@@ -299,7 +297,7 @@ Disconnects and reconnects to gSender. Useful if the connection gets into a bad 
 | | |
 |---|---|
 | **Type** | Keypad |
-| **Settings** | None |
+| **Settings** | gSender **Host** and **Port** (shared by all actions) |
 
 ### Refresh Macros
 Manually re-fetches the macro list from gSender. Normally macros are loaded automatically on connection.
@@ -315,7 +313,7 @@ Displays the current connection status. Shows `ONLINE` or `OFFLINE` with distinc
 | | |
 |---|---|
 | **Type** | Keypad (read-only display) |
-| **Settings** | None |
+| **Settings** | gSender **Host** and **Port** (shared by all actions) |
 
 ### Machine State
 Displays the current GRBL machine state: `Idle`, `Run`, `Hold`, `Jog`, `Alarm`, etc.
@@ -361,30 +359,29 @@ Standalone resume command. Resumes the gSender sender after a pause. In most cas
 
 ## Profiles
 
-The plugin includes pre-configured profiles for the Stream Deck +. These are installed automatically and provide a starting point for your own layout.
+The plugin includes one profile for the Stream Deck +, **GSender**. It is installed automatically as a starting point for your own layout, but is not switched to.
 
-### Included profiles
+| Page | Contents |
+|------|----------|
+| **Setup** | Connection status, jog dials (X, Y, Z), jog distance, home, go to zero XY (safe), two macro buttons, emergency stop |
+| **Running** | Machine state, position, start, pause, stop, feed and spindle override dials, emergency stop |
 
-| Profile | Description |
-|---------|-------------|
-| **gSender - Idle** | Optimized for setup and positioning: jog controls, zeroing, go-to-zero, position display |
-| **gSender - Running** | Optimized for active jobs: start/pause/stop, overrides, live Z adjust, emergency stop |
+The macro buttons are set to macros named `Init tool` and `New tool`. Change them to match your own macro names in gSender.
 
-You can customize these profiles or create your own. To export your customized profile for sharing: right-click the profile in Stream Deck software and select **Export**.
+You can customize this profile or create your own. To export your customized profile for sharing: right-click the profile in Stream Deck software and select **Export**.
 
 ## Configuration
 
 ### Connection settings
 
-The plugin connects to `localhost:8000` by default. To change the host or port, configure the global settings in any action's Property Inspector.
+The plugin connects to `localhost:8000` by default. To change the host or port, select a **Connection Status** or **Reconnect** button in the Stream Deck software and edit its settings. They apply to the whole plugin.
 
 ### How it connects
 
 1. Plugin connects to gSender's Socket.IO server
-2. Requests the serial port list
-3. If a port is already in use (by gSender UI), it piggybacks on that connection
-4. If no port is in use, it opens the first available port
-5. Status polling begins at 1-second intervals
+2. It joins the machine connection gSender already has open (USB or network)
+3. If gSender isn't connected to a machine yet, the plugin waits. It never opens a port itself
+4. Status polling begins at 1-second intervals
 
 ### Supported controllers
 

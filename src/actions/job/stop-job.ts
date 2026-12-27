@@ -13,20 +13,6 @@ export class StopJobAction extends SingletonAction {
       return;
     }
 
-    const client = gsenderManager.getClient();
-    if (!client) return;
-
-    // Feed hold to stop motion immediately
-    client.feedhold();
-    // Stop spindle
-    client.sendGcode("M5");
-    // Turn off coolant
-    client.sendGcode("M9");
-    // Stop the sender (force)
-    client.stopJob(true);
-    // Reset controller after brief delay to clear state back to idle
-    setTimeout(() => {
-      client.reset();
-    }, 500);
+    gsenderManager.getClient()?.stopAndReset();
   }
 }

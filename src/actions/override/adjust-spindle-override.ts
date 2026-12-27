@@ -50,6 +50,7 @@ export class AdjustSpindleOverrideAction extends SingletonAction<AdjustOverrideS
       | DialRotateEvent<AdjustOverrideSettings>
       | DialDownEvent<AdjustOverrideSettings>
   ): Promise<void> {
+    if (!ev.action.isDial()) return;
     await ev.action.setFeedback({
       value: `${gsenderManager.spindleOverride}%`,
       indicator: {

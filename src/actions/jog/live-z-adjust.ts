@@ -51,6 +51,7 @@ export class LiveZAdjustAction extends SingletonAction<LiveZAdjustSettings> {
       | DialRotateEvent<LiveZAdjustSettings>
       | DialDownEvent<LiveZAdjustSettings>
   ): Promise<void> {
+    if (!ev.action.isDial()) return;
     const sign = this.zOffset >= 0 ? "+" : "";
     await ev.action.setFeedback({
       value: `Z ${sign}${this.zOffset.toFixed(3)}mm`,

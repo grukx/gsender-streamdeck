@@ -23,15 +23,8 @@ export class RunMacroAction extends SingletonAction<MacroSettings> {
       return;
     }
 
-    const client = gsenderManager.getClient();
-    if (!client) return;
-
-    const macro = client.getMacroByName(macroName);
-    if (macro) {
-      client.runMacro(macro.id);
-    } else {
-      // Try by ID if not found by name
-      client.runMacro(macroName);
+    if (!(await gsenderManager.getClient()?.runMacro(macroName))) {
+      await ev.action.showAlert();
     }
   }
 }
